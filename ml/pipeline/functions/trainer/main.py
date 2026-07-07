@@ -16,15 +16,16 @@ from google.cloud import storage
 import duckdb
 
 # db setup
-db = 'city_services_boston'
+db = os.environ.get('DB_NAME', 'city_services_boston')
 schema = "mlops"
 db_schema = f"{db}.{schema}"
 
 # settings
-project_id = 'group2-ba882'
-secret_id = 'project_key'   #<---------- this is the name of the secret you created
-version_id = 'latest'
-gcp_region = 'us-central1'
+project_id = os.environ.get('GCP_PROJECT', 'group2-ba882')
+secret_id = os.environ.get('SECRET_ID', 'project_key')
+version_id = os.environ.get('SECRET_VERSION', 'latest')
+gcp_region = os.environ.get('GCP_REGION', 'us-central1')
+
 
 ##################################################### helpers
 
@@ -107,7 +108,7 @@ def task(request):
     ############################################# write the model to GCS as an artifact
 
     # Define GCS bucket and path for saving artifacts (each run gets its own folder)
-    GCS_BUCKET = "group2-ba882-vertex-models"
+    GCS_BUCKET = os.environ.get('GCS_ML_BUCKET', 'group2-ba882-vertex-models')
     GCS_PATH_RUN_FOLDER = f"pipeline/runs/{job_id}"
     FNAME_MODEL_ARTIFACT = "model/model.joblib"
     GCS_MODEL_PATH_FULL = f"gs://{GCS_BUCKET}/{GCS_PATH_RUN_FOLDER}/{FNAME_MODEL_ARTIFACT}"

@@ -1,4 +1,5 @@
 # imports
+import os
 import functions_framework
 import joblib
 import json
@@ -6,8 +7,8 @@ import pandas as pd
 import numpy as np
 from gcsfs import GCSFileSystem
 
-# the hardcoded model on GCS
-GCS_BUCKET = "group2-ba882-vertex-models"
+# the model on GCS
+GCS_BUCKET = os.environ.get("GCS_ML_BUCKET", "group2-ba882-vertex-models")
 GCS_PATH = "models/case-duration/"
 FNAME = "rf_model.joblib"
 GCS = f"gs://{GCS_BUCKET}/{GCS_PATH}{FNAME}"

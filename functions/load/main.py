@@ -3,6 +3,7 @@
 ###############################################
 
 # imports
+import os
 import functions_framework
 import datetime
 from google.cloud import storage
@@ -15,13 +16,13 @@ import pandas as pd
 import re         
 
 # setup
-project_id = 'group2-ba882'
-secret_id = 'project_key'
-version_id = 'latest'
-bucket_name = 'group2-ba882-project'                            
+project_id = os.environ.get('GCP_PROJECT', 'group2-ba882')
+secret_id = os.environ.get('SECRET_ID', 'project_key')
+version_id = os.environ.get('SECRET_VERSION', 'latest')
+bucket_name = os.environ.get('GCS_STAGE_BUCKET', 'group2-ba882-project')                            
 
 # db setup
-db = 'city_services_boston'
+db = os.environ.get('DB_NAME', 'city_services_boston')
 raw_db_schema = f"{db}.raw"
 stage_db_schema = f"{db}.stage"
 

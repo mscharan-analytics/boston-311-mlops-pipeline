@@ -1,5 +1,6 @@
 # create/update a view to associate case duration with features for a regression task
 
+import os
 import functions_framework
 from google.cloud import secretmanager
 from google.cloud import storage
@@ -9,16 +10,16 @@ import pandas as pd
 import datetime
 
 # settings
-project_id = 'group2-ba882'
-project_region = 'us-central1'
-secret_id = 'project_key'
-version_id = 'latest'
-bucket_name = 'group2-ba882-project'
-ml_bucket_name = 'group2-ba882-vertex-models'
+project_id = os.environ.get('GCP_PROJECT', 'group2-ba882')
+project_region = os.environ.get('GCP_REGION', 'us-central1')
+secret_id = os.environ.get('SECRET_ID', 'project_key')
+version_id = os.environ.get('SECRET_VERSION', 'latest')
+bucket_name = os.environ.get('GCS_STAGE_BUCKET', 'group2-ba882-project')
+ml_bucket_name = os.environ.get('GCS_ML_BUCKET', 'group2-ba882-vertex-models')
 ml_dataset_path = '/training-data/case-duration/'
 
 # db setup
-db = 'city_services_boston'
+db = os.environ.get('DB_NAME', 'city_services_boston')
 stage_db_schema = f"{db}.stage"
 ml_schema = f"{db}.ml"
 ml_view_name = "case_duration"

@@ -11,15 +11,16 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import mean_absolute_error, mean_absolute_percentage_error, r2_score
 
 # settings
-project_id = 'group2-ba882'  # <------- change this to your value
-project_region = 'us-central1'
+project_id = os.environ.get('GCP_PROJECT', 'group2-ba882')
+project_region = os.environ.get('GCP_REGION', 'us-central1')
 
 @functions_framework.http
 def main(request):
     """Fit the Random Forest model and save it to GCS"""
 
     # Path to the dataset in GCS (Google Cloud Storage)
-    GCS_PATH = "gs://group2-ba882-vertex-models/training-data/case-duration/case_duration_data.csv"
+    ml_bucket = os.environ.get('GCS_ML_BUCKET', 'group2-ba882-vertex-models')
+    GCS_PATH = f"gs://{ml_bucket}/training-data/case-duration/case-duration.csv"
 
     # Load the dataset from GCS
     df = pd.read_csv(GCS_PATH)
@@ -65,7 +66,7 @@ def main(request):
     print(f"mape: {mape}")
 
     # Define GCS bucket and path for saving the trained model and evaluation metrics
-    GCS_BUCKET = "group2-ba882-vertex-models"
+    GCS_BUCKET = os.environ.get('GCS_ML_BUCKET', 'group2-ba882-vertex-models')
     GCS_PATH = "models/case-duration/"
     
     # Save Random Forest Model to GCS
