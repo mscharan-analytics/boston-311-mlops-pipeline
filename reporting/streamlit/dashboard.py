@@ -5,23 +5,35 @@ import plotly.express as px
 import base64
 from streamlit_lottie import st_lottie
 import json
+import os
 from google.cloud import secretmanager
 
 # Secret manager and database connection setup
-project_id = 'group2-ba882'
-region_id = "us-east-1"
-secret_id = 'project_key'
-version_id = 'latest'
-db = 'city_services_boston'
-schema = "stage"
+project_id = os.environ.get('GCP_PROJECT', 'group2-ba882')
+region_id = os.environ.get('GCP_REGION', 'us-east-1')
+secret_id = os.environ.get('SECRET_ID', 'project_key')
+version_id = os.environ.get('SECRET_VERSION', 'latest')
+db = os.environ.get('DB_NAME', 'city_services_boston')
+schema = os.environ.get('DB_SCHEMA', 'stage')
 db_schema = f"{db}.{schema}"
 
-# Secret manager setup
-sm = secretmanager.SecretManagerServiceClient()
-name = f"projects/{project_id}/secrets/{secret_id}/versions/{version_id}"
-response = sm.access_secret_version(request={"name": name})
-db_token = response.payload.data.decode("UTF-8")
-conn = duckdb.connect(f'md:?token={db_token}')
+# Fetch token either directly from env var or from GCP Secret Manager
+db_token = os.environ.get("MOTHERDUCK_TOKEN")
+if not db_token:
+    try:
+        sm = secretmanager.SecretManagerServiceClient()
+        name = f"projects/{project_id}/secrets/{secret_id}/versions/{version_id}"
+        response = sm.access_secret_version(request={"name": name})
+        db_token = response.payload.data.decode("UTF-8")
+    except Exception as e:
+        print(f"GCP Secret Manager failed: {e}. Falling back to default connection.")
+
+# Connect to MotherDuck or local DuckDB
+if db_token:
+    conn = duckdb.connect(f'md:?token={db_token}')
+else:
+    conn = duckdb.connect(f'md:{db}')
+
 
 # Load Lottie animation
 # def load_lottiefile(filepath: str):
