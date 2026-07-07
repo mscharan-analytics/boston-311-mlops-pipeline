@@ -1,3 +1,4 @@
+import os
 import requests
 import pandas as pd
 from google.cloud import storage
@@ -8,7 +9,7 @@ import functions_framework
 from bs4 import BeautifulSoup
 
 # Google Cloud Storage bucket name
-bucket_name = "group2-ba882-project"
+bucket_name = os.environ.get("GCS_STAGE_BUCKET", "group2-ba882-project")
 
 # CSV download URL
 def latest_api_link():
@@ -52,13 +53,6 @@ def latest_api_link():
         return None  # Return None if the request failed
 
 # Printing the API Link from the above Funciton 
-csv_url = latest_api_link()
-if csv_url:
-    print(f"Latest CSV URL: {csv_url}")
-else:
-    print("No valid CSV URL found.")
-
-
 # Function to download CSV data
 def download_csv(url):
     response = requests.get(url)
@@ -80,6 +74,12 @@ def main(request):
     try:
         # Generate job ID
         job_id = datetime.datetime.now().strftime('%Y%m%d%H%M') + '-' + str(uuid.uuid4())
+
+        # Retrieve the latest API link dynamically
+        csv_url = latest_api_link()
+        if not csv_url:
+            raise Exception("No valid CSV URL found for Boston 311 data.")
+        print(f"Latest CSV URL: {csv_url}")
 
         # Download CSV data
         csv_data = download_csv(csv_url)

@@ -1,16 +1,18 @@
+import os
 import functions_framework
 from google.cloud import secretmanager
 import duckdb
 
 # settings
-project_id = 'group2-ba882'
-secret_id = 'project_key'   #<---------- this is the name of the secret you created
-version_id = 'latest'
+project_id = os.environ.get('GCP_PROJECT', 'group2-ba882')
+secret_id = os.environ.get('SECRET_ID', 'project_key')
+version_id = os.environ.get('SECRET_VERSION', 'latest')
 
 # db setup
-db = 'city_services_boston'
+db = os.environ.get('DB_NAME', 'city_services_boston')
 schema = "stage"
 db_schema = f"{db}.{schema}"
+
 
 @functions_framework.http
 def task(request):
@@ -68,7 +70,8 @@ def task(request):
     raw_tbl_name = f"{db_schema}.locations"
     raw_tbl_sql = f"""
     CREATE TABLE IF NOT EXISTS {raw_tbl_name} (
-        location VARCHAR
+        case_enquiry_id VARCHAR
+        ,location VARCHAR
         ,fire_district VARCHAR
         ,pwd_district VARCHAR
         ,city_council_district VARCHAR
@@ -81,8 +84,10 @@ def task(request):
         ,location_zipcode VARCHAR
         ,latitude FLOAT
         ,longitude FLOAT
-        ,geom_4326 GEOMETRY
-        ,PRIMARY KEY (location)
+        ,geom_4326 VARCHAR
+        ,job_id VARCHAR
+        ,ingest_timestamp TIMESTAMP
+        ,PRIMARY KEY (case_enquiry_id)
     );
     """
     print(f"{raw_tbl_sql}")
@@ -128,5 +133,68 @@ def task(request):
     print(f"{raw_tbl_sql}")
     md.sql(raw_tbl_sql)
 
+    # Create cases view (joins all normalized tables)
+    cases_view_sql = f"""
+    CREATE OR REPLACE VIEW {db_schema}.cases AS
+    SELECT 
+        r.case_enquiry_id AS case_id,
+        r.case_title,
+        r.subject,
+        r.reason,
+        r.type,
+        r.queue,
+        r.source,
+        r.submitted_photo,
+        r.closed_photo,
+        l.location,
+        l.fire_district,
+        l.pwd_district,
+        l.city_council_district,
+        l.police_district,
+        l.neighborhood,
+        l.neighborhood_services_district,
+        l.ward,
+        l.precinct,
+        l.location_street_name,
+        l.location_zipcode,
+        l.latitude,
+        l.longitude,
+        l.geom_4326,
+        d.department,
+        rt.on_time,
+        sh.open_dt,
+        sh.sla_target_dt,
+        sh.closed_dt,
+        sh.case_status,
+        sh.closure_reason
+    FROM {db_schema}.requests r
+    LEFT JOIN {db_schema}.locations l ON r.case_enquiry_id = l.case_enquiry_id
+    LEFT JOIN {db_schema}.department_assignment d ON r.case_enquiry_id = d.case_enquiry_id
+    LEFT JOIN {db_schema}.response_time rt ON r.case_enquiry_id = rt.case_enquiry_id
+    LEFT JOIN {db_schema}.status_history sh ON r.case_enquiry_id = sh.case_enquiry_id;
+    """
+    print("Creating stage.cases unified view")
+    md.sql(cases_view_sql)
+
+    # Create case_duration view for dashboard
+    duration_view_sql = f"""
+    CREATE OR REPLACE VIEW {db_schema}.case_duration AS
+    SELECT 
+        case_id,
+        type,
+        reason,
+        open_dt,
+        closed_dt,
+        on_time,
+        neighborhood,
+        fire_district,
+        pwd_district,
+        city_council_district,
+        police_district,
+        EXTRACT(EPOCH FROM (closed_dt - open_dt)) / 3600 AS duration_hours
+    FROM {db_schema}.cases;
+    """
+    print("Creating stage.case_duration view")
+    md.sql(duration_view_sql)
     
     return {}, 200

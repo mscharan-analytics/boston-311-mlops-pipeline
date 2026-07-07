@@ -1,14 +1,15 @@
+import os
 import functions_framework
 from google.cloud import secretmanager
 import duckdb
 
 # settings
-project_id = 'group2-ba882'
-secret_id = 'project_key'   #<---------- this is the name of the secret you created
-version_id = 'latest'
+project_id = os.environ.get('GCP_PROJECT', 'group2-ba882')
+secret_id = os.environ.get('SECRET_ID', 'project_key')
+version_id = os.environ.get('SECRET_VERSION', 'latest')
 
 # db setup
-db = 'city_services_boston'
+db = os.environ.get('DB_NAME', 'city_services_boston')
 schema = "stage"
 db_schema = f"{db}.{schema}"
 
