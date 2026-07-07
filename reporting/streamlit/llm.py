@@ -73,27 +73,40 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
+import os
+
 # Setup
-GCP_PROJECT = 'group2-ba882'
-project_id = 'group2-ba882'
-GCP_REGION = "us-central1"
-version_id = 'latest'
+project_id = os.environ.get('GCP_PROJECT', 'group2-ba882')
+GCP_PROJECT = project_id
+GCP_REGION = os.environ.get('GCP_REGION', 'us-central1')
+secret_id = os.environ.get('SECRET_ID', 'project_key')
+version_id = os.environ.get('SECRET_VERSION', 'latest')
+db = os.environ.get('DB_NAME', 'city_services_boston')
+schema_name = os.environ.get('DB_SCHEMA', 'stage')
 
 # Secret Manager for MotherDuck token
-sm = secretmanager.SecretManagerServiceClient()
-vector_name = f"projects/{project_id}/secrets/project_key/versions/latest"
-response = sm.access_secret_version(request={"name": vector_name})
-md_token = response.payload.data.decode("UTF-8")
+md_token = os.environ.get("MOTHERDUCK_TOKEN")
+if not md_token:
+    try:
+        sm = secretmanager.SecretManagerServiceClient()
+        vector_name = f"projects/{project_id}/secrets/{secret_id}/versions/{version_id}"
+        response = sm.access_secret_version(request={"name": vector_name})
+        md_token = response.payload.data.decode("UTF-8")
+    except Exception as e:
+        print(f"GCP Secret Manager failed: {e}. Falling back to default connection.")
 
 # Initialize MotherDuck connection
-conn = duckdb.connect(f'md:city_services_boston?motherduck_token={md_token}')
+if md_token:
+    conn = duckdb.connect(f'md:{db}?motherduck_token={md_token}')
+else:
+    conn = duckdb.connect(f'md:{db}')
 
 # Define table info - using stage schema
-schema_name = "stage"
 tables = ["case_duration", "department_assignment", "locations", 
           "requests", "response_time", "status_history"]
 
-# Initialize GenAI model
+# Initialize Vertex AI and GenAI model
+vertexai.init(project=GCP_PROJECT, location=GCP_REGION)
 model = GenerativeModel(model_name="gemini-1.5-flash-002")
 generation_config = GenerationConfig(temperature=0, response_mime_type="application/json")
 

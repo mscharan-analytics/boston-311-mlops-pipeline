@@ -49,30 +49,39 @@ st.markdown(f"""
 #st.title("Welcome to Boston 311")
 #st.write("This is an example Streamlit application with a custom background image.")
 
-# Google Cloud Secret Manager setup
-project_id = 'group2-ba882'
-secret_id = 'project_key'   #<---------- this is the name of the secret you created
-version_id = 'latest'
+import os
 
-db = 'city_services_boston'
-schema = "stage"
+# Google Cloud Secret Manager setup
+project_id = os.environ.get('GCP_PROJECT', 'group2-ba882')
+secret_id = os.environ.get('SECRET_ID', 'project_key')
+version_id = os.environ.get('SECRET_VERSION', 'latest')
+
+db = os.environ.get('DB_NAME', 'city_services_boston')
+schema = os.environ.get('DB_SCHEMA', 'stage')
 schema_raw = "raw"
 schema_ml = "ml"
 schema_mlops = "mlops"
 db_schema = f"{db}.{schema}"
 
+# Fetch token either directly from env var or from GCP Secret Manager
+md_token = os.environ.get("MOTHERDUCK_TOKEN")
+if not md_token:
+    try:
+        sm = secretmanager.SecretManagerServiceClient()
+        name = f"projects/{project_id}/secrets/{secret_id}/versions/{version_id}"
+        response = sm.access_secret_version(request={"name": name})
+        md_token = response.payload.data.decode("UTF-8")
+    except Exception as e:
+        print(f"GCP Secret Manager failed: {e}. Falling back to default connection.")
 
-# Accessing secrets from Google Cloud Secret Manager
-sm = secretmanager.SecretManagerServiceClient()
-name = f"projects/{project_id}/secrets/{secret_id}/versions/{version_id}"
-response = sm.access_secret_version(request={"name": name})
-md_token = response.payload.data.decode("UTF-8")
+# Connect to DuckDB/MotherDuck
+if md_token:
+    md = duckdb.connect(f'md:?motherduck_token={md_token}')
+else:
+    md = duckdb.connect(f'md:{db}')
 
-# Connecting to DuckDB using the token from Secret Manager
-md = duckdb.connect(f'md:?motherduck_token={md_token}') 
-
-# Define cloud Run URLs
-ML_CASE_DURATION_HOURS_RUN = "https://us-central1-group2-ba882.cloudfunctions.net/ml-case-duration-serve"
+# Define Cloud Run / GCF URLs
+ML_CASE_DURATION_HOURS_RUN = os.environ.get("ML_INFERENCE_SERVICE_URL", "https://us-central1-group2-ba882.cloudfunctions.net/ml-case-duration-serve")
 
 
 # Query to fetch data from all required tables
