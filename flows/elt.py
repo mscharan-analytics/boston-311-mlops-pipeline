@@ -1,7 +1,12 @@
 # imports
+import os
 import requests
 import json
 from prefect import flow, task
+
+# Dynamic configuration for Cloud Functions
+BASE_URL = os.environ.get("GCF_BASE_URL", "https://us-central1-group2-ba882.cloudfunctions.net")
+PREFIX = os.environ.get("GCF_PREFIX", "group2-")
 
 # helper function - generic invoker
 def invoke_gcf(url: str, payload: dict):
@@ -16,49 +21,49 @@ def invoke_gcf(url: str, payload: dict):
 @task(retries=2)
 def schema_department_assignment():
     """Setup the stage schema for department assignment"""
-    url = "https://us-central1-group2-ba882.cloudfunctions.net/group2-schema-department_assignment"
+    url = f"{BASE_URL}/{PREFIX}schema-department_assignment"
     resp = invoke_gcf(url, payload={})
     return resp
 
 @task(retries=2)
 def schema_location():
     """Setup the stage schema for location"""
-    url = "https://us-central1-group2-ba882.cloudfunctions.net/group2-schema-location"
+    url = f"{BASE_URL}/{PREFIX}schema-location"
     resp = invoke_gcf(url, payload={})
     return resp
 
 @task(retries=2)
 def schema_requests():
     """Setup the stage schema for requests"""
-    url = "https://us-central1-group2-ba882.cloudfunctions.net/group2-schema-requests"
+    url = f"{BASE_URL}/{PREFIX}schema-requests"
     resp = invoke_gcf(url, payload={})
     return resp
 
 @task(retries=2)
 def schema_response_time():
     """Setup the stage schema for response time"""
-    url = "https://us-central1-group2-ba882.cloudfunctions.net/group2-schema-response_time"
+    url = f"{BASE_URL}/{PREFIX}schema-response_time"
     resp = invoke_gcf(url, payload={})
     return resp
 
 @task(retries=2)
 def schema_status_history():
     """Setup the stage schema for status history"""
-    url = "https://us-central1-group2-ba882.cloudfunctions.net/group2-schema-status_history"
+    url = f"{BASE_URL}/{PREFIX}schema-status_history"
     resp = invoke_gcf(url, payload={})
     return resp
 
 @task(retries=2)
 def extract():
     """Extract the RSS feeds into JSON on GCS"""
-    url = "https://us-central1-group2-ba882.cloudfunctions.net/group2-extract"
+    url = f"{BASE_URL}/{PREFIX}extract"
     resp = invoke_gcf(url, payload={})
     return resp
 
 @task(retries=2)
 def load(payload):
     """Load the tables into the raw schema, ingest new records into stage tables"""
-    url = "https://us-central1-group2-ba882.cloudfunctions.net/group2-load"
+    url = f"{BASE_URL}/{PREFIX}load"
     resp = invoke_gcf(url, payload=payload)
     return resp
 

@@ -1,8 +1,13 @@
 # The Machine Learning Datasets job
 
 # imports
+import os
 import requests
 from prefect import flow, task
+
+# Dynamic configuration for Cloud Functions
+BASE_URL = os.environ.get("GCF_BASE_URL", "https://us-central1-group2-ba882.cloudfunctions.net")
+PREFIX = os.environ.get("GCF_PREFIX", "")
 
 # helper function - generic invoker
 def invoke_gcf(url: str, payload: dict):
@@ -13,7 +18,7 @@ def invoke_gcf(url: str, payload: dict):
 @task(retries=2)
 def case_duration():
     """Creates or updates ML views for case duration"""
-    url = "https://us-central1-group2-ba882.cloudfunctions.net/ml-case-duration"
+    url = f"{BASE_URL}/{PREFIX}ml-case-duration"
     resp = invoke_gcf(url, payload={})
     return resp
 

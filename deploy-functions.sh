@@ -1,113 +1,62 @@
-########################################
-## Script for now to deploy functions ##
-########################################
+#!/usr/bin/env bash
+######################################################
+## Productionized Script to Deploy Cloud Functions  ##
+######################################################
 
-# setup the project
-gcloud config set project group2-ba882
+# Exit immediately if a command exits with a non-zero status
+set -e
 
-# schema setup
+# Configuration settings (fallback to default, but easily configurable)
+PROJECT_ID=${GCP_PROJECT:-"group2-ba882"}
+REGION=${GCP_REGION:-"us-central1"}
+STAGE_BUCKET=${GCS_STAGE_BUCKET:-"group2-ba882-project"}
+SERVICE_ACCOUNT=${SERVICE_ACCOUNT:-"group2-ba882@group2-ba882.iam.gserviceaccount.com"}
+FUNCTION_PREFIX=${FUNCTION_PREFIX:-""} # Prefix for functions (e.g. "group2-" or empty)
+
 echo "======================================================"
-echo "deploying the schema setup"
+echo "Configuring gcloud project to: $PROJECT_ID"
 echo "======================================================"
+gcloud config set project "$PROJECT_ID"
 
-gcloud functions deploy group2-schema-department_assignment \
-    --gen2 \
-    --runtime python311 \
-    --trigger-http \
-    --entry-point task \
-    --source /home/gunjan21/BA882-Team02-project/functions/schema-department_assignment \
-    --stage-bucket group2-ba882-project \
-    --service-account group2-ba882@group2-ba882.iam.gserviceaccount.com \
-    --region us-central1 \
-    --allow-unauthenticated \
-    --memory 512MB \
-	--timeout 540s
-	
-gcloud functions deploy group2-schema-location \
-    --gen2 \
-    --runtime python311 \
-    --trigger-http \
-    --entry-point task \
-    --source /home/gunjan21/BA882-Team02-project/functions/schema-location \
-    --stage-bucket group2-ba882-project \
-    --service-account group2-ba882@group2-ba882.iam.gserviceaccount.com \
-    --region us-central1 \
-    --allow-unauthenticated \
-    --memory 512MB \
-	--timeout 540s
-	
-gcloud functions deploy group2-schema-requests \
-    --gen2 \
-    --runtime python311 \
-    --trigger-http \
-    --entry-point task \
-    --source /home/gunjan21/BA882-Team02-project/functions/schema-requests \
-    --stage-bucket group2-ba882-project \
-    --service-account group2-ba882@group2-ba882.iam.gserviceaccount.com \
-    --region us-central1 \
-    --allow-unauthenticated \
-    --memory 512MB \
-	--timeout 540s
+# Helper function to deploy a Cloud Function
+deploy_function() {
+    local name=$1
+    local source_path=$2
+    local entry_point=$3
+    local memory=$4
+    local timeout=$5
 
-gcloud functions deploy group2-schema-response_time \
-    --gen2 \
-    --runtime python311 \
-    --trigger-http \
-    --entry-point task \
-    --source /home/gunjan21/BA882-Team02-project/functions/schema-response_time \
-    --stage-bucket group2-ba882-project \
-    --service-account group2-ba882@group2-ba882.iam.gserviceaccount.com \
-    --region us-central1 \
-    --allow-unauthenticated \
-    --memory 512MB \
-	--timeout 540s
+    echo "------------------------------------------------------"
+    echo "Deploying function: ${FUNCTION_PREFIX}${name}"
+    echo "------------------------------------------------------"
 
-gcloud functions deploy group2-schema-status_history \
-    --gen2 \
-    --runtime python311 \
-    --trigger-http \
-    --entry-point task \
-    --source /home/gunjan21/BA882-Team02-project/functions/schema-status_history \
-    --stage-bucket group2-ba882-project \
-    --service-account group2-ba882@group2-ba882.iam.gserviceaccount.com \
-    --region us-central1 \
-    --allow-unauthenticated \
-    --memory 512MB \
-	--timeout 540s
+    gcloud functions deploy "${FUNCTION_PREFIX}${name}" \
+        --gen2 \
+        --runtime python311 \
+        --trigger-http \
+        --entry-point "$entry_point" \
+        --source "$source_path" \
+        --stage-bucket "$STAGE_BUCKET" \
+        --service-account "$SERVICE_ACCOUNT" \
+        --region "$REGION" \
+        --allow-unauthenticated \
+        --memory "$memory" \
+        --timeout "$timeout"
+}
 
-# extract data
+# Deploying schema setup tasks
+deploy_function "schema-department_assignment" "./functions/schema-department_assignment" "task" "512MB" "540s"
+deploy_function "schema-location" "./functions/schema-location" "task" "512MB" "540s"
+deploy_function "schema-requests" "./functions/schema-requests" "task" "512MB" "540s"
+deploy_function "schema-response_time" "./functions/schema-response_time" "task" "512MB" "540s"
+deploy_function "schema-status_history" "./functions/schema-status_history" "task" "512MB" "540s"
+
+# Deploying extractor
+deploy_function "extract" "./functions/extract" "main" "4GB" "540s"
+
+# Deploying loader
+deploy_function "load" "./functions/load" "main" "1GB" "540s"
+
 echo "======================================================"
-echo "deploying the extractor"
+echo "Deployment of core ETL Cloud Functions completed successfully!"
 echo "======================================================"
-
-gcloud functions deploy group2-extract \
-    --gen2 \
-    --runtime python311 \
-    --trigger-http \
-    --entry-point main \
-    --source /home/gunjan21/BA882-Team02-project/functions/extract \
-    --stage-bucket group2-ba882-project \
-    --service-account group2-ba882@group2-ba882.iam.gserviceaccount.com \
-    --region us-central1 \
-    --allow-unauthenticated \
-    --memory 4GB \
-	--timeout 540s
-
-
-# load data into raw and changes into stage
-echo "======================================================"
-echo "deploying the loader"
-echo "======================================================"
-
-gcloud functions deploy group2-load \
-    --gen2 \
-    --runtime python311 \
-    --trigger-http \
-    --entry-point main \
-    --source /home/gunjan21/BA882-Team02-project/functions/load \
-    --stage-bucket group2-ba882-project \
-    --service-account group2-ba882@group2-ba882.iam.gserviceaccount.com \
-    --region us-central1 \
-    --allow-unauthenticated \
-    --memory 1GB \
-	--timeout 540s
