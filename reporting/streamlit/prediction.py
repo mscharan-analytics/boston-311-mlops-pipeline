@@ -264,31 +264,6 @@ if st.button("Predict Duration"):
 
 
 
-# SQL query to get date range (min and max published dates)
-sql = """
-select 
-    min(published) as min,
-    max(published) as max,
-from
-    awsblogs.stage.posts
-"""
-date_range = md.sql(sql).df()
-
-# Extracting start_date and end_date from the query result
-start_date = date_range['min'].to_list()[0]
-end_date = date_range['max'].to_list()[0]
-
-# Check if 'min' or 'max' dates are NaT and replace them with today's date if necessary
-if pd.isna(start_date):
-    start_date = datetime.today()  # Replace NaT with today's date
-
-if pd.isna(end_date):
-    end_date = datetime.today()  # Replace NaT with today's date
-
-# Convert start_date and end_date to proper date format if needed (optional)
-start_date = pd.to_datetime(start_date).date()
-end_date = pd.to_datetime(end_date).date()
-
 
 ########################################### CODE FOR LEFT PANEL
 
