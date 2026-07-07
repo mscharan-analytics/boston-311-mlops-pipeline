@@ -64,15 +64,42 @@ def task(request):
 
     # Parse the request data
     request_json = request.get_json(silent=True)
-    print(request_json)
+    if not request_json or 'data' not in request_json:
+        return {'error': 'Invalid input data'}, 400
 
-    # load the data key which is a list of text for inference
+    # load the data key which is a list of dictionaries representing tabular features
     data_list = request_json.get('data')
     print(f"data: {data_list}")
 
-    preds = model_pipeline.predict(data_list)
+    # Convert to DataFrame
+    df = pd.DataFrame(data_list)
+    df.fillna("", inplace=True)
+
+    columns_of_interest = ['fire_district', 'pwd_district', 'city_council_district', 'police_district', 
+                           'neighborhood', 'reason', 'type', 'on_time']
+
+    for col in columns_of_interest:
+        if col not in df.columns:
+            df[col] = ""
+
+    df = df[columns_of_interest]
+    
+    # Perform one-hot encoding
+    df_encoded = pd.get_dummies(df, columns=columns_of_interest)
+
+    # Ensure all features used during training are present
+    expected_features = model_pipeline.feature_names_in_
+    for feature in expected_features:
+        if feature not in df_encoded.columns:
+            df_encoded[feature] = 0
+
+    # Reorder columns to match the training data
+    df_final = df_encoded[expected_features]
+
+    # Predict using the loaded model
+    preds = model_pipeline.predict(df_final)
 
     # convert to a list for return
     preds_list = preds.tolist()
 
-    return {'predictions':preds_list, 'model_info': json_output}, 200
+    return {'predictions': preds_list, 'model_info': json_output}, 200
